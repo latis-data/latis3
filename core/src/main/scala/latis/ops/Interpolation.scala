@@ -131,48 +131,33 @@ case class NearestInterpolation() extends Interpolation {
     value: Datum
   ): Either[LatisException, Sample] = {
     for {
-      number <- value match {
-        case num: Number => num.asRight
-        case _ =>
-          val msg = "Nearest neighbor interpolation requires a numeric value"
-          LatisException(msg).asLeft
-      }
       domainVar <- getDomainVar(model)
       ordering = domainVar.ordering
       before <- samples.filterA { sample =>
-        getDomainData(sample).map(ordering.lteq(_, number))
+        getDomainData(sample).map(ordering.lteq(_, value))
       }
       after <- samples.filterA { sample =>
-        getDomainData(sample).map(ordering.gt(_, number))
+        getDomainData(sample).map(ordering.gt(_, value))
       }
       s1 <- before.lastOption
         .toRight(LatisException("Interpolation cannot extrapolate"))
       s2 <- after.headOption match {
         case Some(s) => s.asRight
         case None => getDomainData(s1).flatMap { d =>
-          // If no samples greater than, see if number matches last sample
-          if (ordering.equiv(d, number)) s1.asRight
+          // If no samples greater than, see if value matches last sample
+          if (ordering.equiv(d, value)) s1.asRight
           else LatisException("Interpolation cannot extrapolate").asLeft
         }
       }
-      d1 <- getDomainData(s1).flatMap {
-        case num: Number => num.asDouble.asRight
-        case _ =>
-          val msg = "Nearest neighbor interpolation requires numeric data"
-          LatisException(msg).asLeft
-      }
-      d2 <- getDomainData(s2).flatMap {
-        case num: Number => num.asDouble.asRight
-        case _ =>
-          val msg = "Nearest neighbor interpolation requires numeric data"
-          LatisException(msg).asLeft
-      }
+      d1 <- getDomainData(s1).map(domainVar.valueAsDouble) //NaN for invalid data
+      d2 <- getDomainData(s2).map(domainVar.valueAsDouble) //NaN for invalid data
     } yield {
-      val dd1 = math.abs(d1 - number.asDouble)
-      val dd2 = math.abs(d2 - number.asDouble)
+      val d = domainVar.valueAsDouble(value) //NaN for invalid data
+      val dd1 = math.abs(d1 - d)
+      val dd2 = math.abs(d2 - d)
       // Note: rounds up if eq, consistent with math.round
-      if (dd1 < dd2) Sample(DomainData(number), s1.range)
-      else Sample(DomainData(number), s2.range)
+      if (dd1 < dd2) Sample(DomainData(value), s1.range)
+      else Sample(DomainData(value), s2.range)
     }
   }
 }
@@ -188,10 +173,12 @@ case class NearestInterpolation() extends Interpolation {
  * safely be converted to a non-real data type. The domain data
  * can be any numeric variable since it is only used in the
  * computation.
- *
- * TODO: use fill values for non-Real data?
  */
 case class LinearInterpolation() extends Interpolation {
+  //TODO: use fill values for non-Real data?
+  //TODO: preserve original value types
+  //  e.g. int domain will get double values here
+  //TODO: support text time
 
   override def interpolate(
     model: DataType,

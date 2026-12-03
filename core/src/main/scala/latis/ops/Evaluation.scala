@@ -22,7 +22,7 @@ import latis.util.LatisException
  * domain set is Cartesian so uniqueness and ordering can be preserved.
  */
 case class Evaluation(id: Identifier, value: String) extends StreamOperation {
-  //TODO: allow interpolation?
+  //TODO: allow interpolation, see Resample1
 
   // Remove the dimension being evaluated
   def applyToModel(model: DataType): Either[LatisException, DataType] = {
