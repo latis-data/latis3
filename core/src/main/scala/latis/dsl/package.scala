@@ -60,6 +60,8 @@ package object dsl {
     def count(): Dataset                           = dataset.withOperation(CountAggregation2())
     def countBy(id: Identifier, ids: Identifier*): Dataset =
       dataset.withOperation(new CountBy(NonEmptyList.of(id, ids *)))
+    def near(id: Identifier, value: Double): Dataset = 
+      dataset.withOperation(Resample1(id, List(value.toString), NearestInterpolation()))
 
     def filter(predicate: Sample => Boolean): Dataset = dataset.withOperation(Filter(predicate))
     //TODO: map, flataMap, mapRange, but need to know how model changes
