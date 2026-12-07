@@ -18,12 +18,12 @@ class Evaluation(
   val values: List[String],
   val interp: Interpolation
 ) extends InterpOperation {
-  //TODO: orig Evaluation handled nD domain
 
+  /** Removes domain value from sample */
   override def outputSample[F[_]](sample: Sample): Pull[F, Sample, Unit] =
     Pull.output1(Sample(DomainData(), sample.range))
 
-  // Remove domain from evaluated Function
+  /** Removes domain from evaluated Function */
   override def applyToModel(model: DataType): Either[LatisException, DataType] = {
     model.map { //traverse model and replace resampled Function with range
       case f @ Function(s: Scalar, range) if (s.id == id) => range

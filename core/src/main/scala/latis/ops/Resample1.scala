@@ -1,6 +1,7 @@
 package latis.ops
 
 import cats.syntax.all.*
+
 import latis.util.*
 
 /**

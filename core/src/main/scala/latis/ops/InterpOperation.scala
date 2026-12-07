@@ -8,15 +8,7 @@ import fs2.*
 
 import latis.data.*
 import latis.model.*
-import latis.model.NumericType
-import latis.time.Time
 import latis.util.*
-
-/*
-assume id is distinct TODO test, validate
-TODO: subtype validation with core here?
-  near and linear need numeric or text time
- */
 
 /**
  * Trait for Operations that use interpolation.
@@ -31,16 +23,14 @@ trait InterpOperation extends StreamOperation { self =>
 
   def id: Identifier         //Target domain variable id
   def values: List[String]   //Domain values to interpolate onto
-  def interp: Interpolation  //Interpolation strategy TODO: drop, delegate validation to subtype
+  def interp: Interpolation  //Interpolation strategy
 
-  //TODO: reused? or put in Resample1, or inline since this is not the right abstraction
   /**
    * Apply the interpolation to get a Sample.
    *
    * The returned Sample will be between (inclusive) the given
    * bounding Samples (i.e. this does not support extrapolation).
-   * Values outside these bounds may silently be dropped or result
-   * in an exception.  //TODO: always drop outliers?
+   * Values outside these bounds will be silently dropped.
    *
    * The given Function type is expected to be one-dimensional
    * and consistent with the Samples. The Samples are expected
@@ -97,7 +87,7 @@ trait InterpOperation extends StreamOperation { self =>
       else rest.pull.uncons1.flatMap {
         case Some((curr, tail)) =>
           val d  = values.head
-          val d0 = prev.domain.head //TODO: will be empty with sample back from eval!!
+          val d0 = prev.domain.head
           val d1 = curr.domain.head
 
           // Before lower sample, no output, drop value, recurse with same samples
@@ -105,27 +95,11 @@ trait InterpOperation extends StreamOperation { self =>
             go(values.tail, prev, Stream.emit(curr) ++ tail)
           // After upper sample, no output, keep value, recurse with next samples
           else if (order.gt(d, d1)) go(values, curr, tail)
-          //Between samples (inclusive),
+          // Between samples (inclusive)
           // interpolate, output, drop value, recurse with same samples
           else if (order.gteq(d, d0) && order.lteq(d, d1)) {
             val sample = interpolate(function, (prev, curr), values.head)
               .fold(throw _, identity) //TODO: fail gracefully?
-    /*
-    TODO!!: sample domain will be empty from eval interp
-      nearest also won't have expected value?
-      used to have d == d0 that output prev
-      need to munge sample elsewhere
-        range values should be the sample
-        another pipe?
-      but nearest needs to know nearest of bounding samples!
-        too late for pipe
-        munge when doing output? 
-          !but still need nearest domain value!
-          ***abstract interp but put diff sample back in queue?
-            will nearest work putting interped sample back in queue? 
-              ?d nearest prev, inf loop? but next value, tests pass
-              would putting eq case back in help?
-    */
             outputSample(sample) >> go(values.tail, sample, Stream.emit(curr) ++ tail)
           }
           else throw (LatisException("Invalid data for resampling")) //e.g. NaN
@@ -154,9 +128,14 @@ trait InterpOperation extends StreamOperation { self =>
     }
   }
 
-  private[ops] def outputSample[F[_]](sample: Sample): Pull[F, Sample, Unit] = 
+  /**
+   * Outputs the given sample to a Pull.
+   *
+   * This may be overridden to modify the sample before it is output.
+   */
+  private[ops] def outputSample[F[_]](sample: Sample): Pull[F, Sample, Unit] =
     Pull.output1(sample)
-  
+
   /** Recursively apply to nested Functions */
   private def nested(model: DataType, data: RangeData): RangeData = {
     (model, data) match {
@@ -254,22 +233,13 @@ trait InterpOperation extends StreamOperation { self =>
     // can be used for any domain type (will have an ordering).
     val validType: ValidatedNel[LatisException, Unit] = {
       val valid = model.findVariable(id) match {
-        case Some(_: Index) =>
-          // Can't interpolate index Function
-          interp.isInstanceOf[NoInterpolation]
-        case Some(t: Time) =>
-          t.valueType.isInstanceOf[NumericType] ||
-            t.valueType.isInstanceOf[StringValueType.type] //converted to epoch ms
-        case Some(s: Scalar) =>
-          s.valueType.isInstanceOf[NumericType] ||
-            interp.isInstanceOf[NoInterpolation] ||
-            interp.isInstanceOf[FloorInterpolation]
+        case Some(s: Scalar) => interp.validDomainType(s)
         case _ => false
       }
       Validated.condNel(
         valid,
         (),
-        LatisException("Invalid variable type for resampling")
+        LatisException("Invalid variable type for interpolation")
       )
     }
 
