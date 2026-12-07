@@ -14,15 +14,15 @@ import latis.util.*
  * Given a list of Samples, returns a single Sample based on
  * the given domain value.
  *
- * This expects a 1D domain with a value type that is consistent 
- * with the domain Scalar. The samples are expected to be 
+ * This expects a 1D domain with a value type that is consistent
+ * with the domain Scalar. The samples are expected to be
  * consistent with the Function type.
  */
 sealed trait Interpolation {
-  
+
   /** Can this interpolation strategy work for the given domain variable */
   def validDomainType(scalar: Scalar): Boolean
-  
+
   /** Interpolates within the given samples for the given domain value */
   def interpolate(
     function: Function,
@@ -76,10 +76,10 @@ object Interpolation {
 
 /** Returns a Sample only if its domain value is equivalent */
 case class NoInterpolation() extends Interpolation {
-  
+
   // Does not interpolate, can handle a Function with any domain type
   override def validDomainType(scalar: Scalar): Boolean = true
-  
+
   override def interpolate(
     function: Function,
     samples: List[Sample],
@@ -110,7 +110,7 @@ case class FloorInterpolation() extends Interpolation {
 
   // Uses only ordering, can interpolate a Function with any domain type
   override def validDomainType(scalar: Scalar): Boolean = true
-  
+
   override def interpolate(
     function: Function,
     samples: List[Sample],
@@ -143,7 +143,7 @@ case class NearestInterpolation() extends Interpolation {
                     t.valueType.isInstanceOf[StringValueType.type]
     case _       => scalar.valueType.isInstanceOf[NumericType]
   }
-  
+
   override def interpolate(
     function: Function,
     samples: List[Sample],
@@ -245,9 +245,9 @@ case class LinearInterpolation() extends Interpolation {
   }
 
   private def interp(
-    function: Function, 
-    s1: Sample, 
-    s2: Sample, 
+    function: Function,
+    s1: Sample,
+    s2: Sample,
     value: Datum
   ): Either[LatisException, Sample] = {
     //TODO: interp between nested tuples? fill data for now
@@ -255,7 +255,7 @@ case class LinearInterpolation() extends Interpolation {
       domainVar <- getDomainVar(function)
       x1 <- getDomainData(s1).map(domainVar.valueAsDouble) //NaN for invalid data
       x2 <- getDomainData(s2).map(domainVar.valueAsDouble) //NaN for invalid data
-    } yield {      
+    } yield {
       // Range variables
       val rs = function.range match {
         case Tuple(es*) => es
@@ -270,7 +270,10 @@ case class LinearInterpolation() extends Interpolation {
           val d = (d2 - d1) * (num - x1) / (x2 - x1) + d1
           // Convert data to original type
           if (d.isNaN) s.fillData
-          else s.valueType.convertDouble(d).getOrElse(s.fillData)
+          // Unfortunately need to go through string to get text time support
+          //TODO: add Scalar/Time.convertDouble? 
+          else s.convertValue(d.toString).toOption.getOrElse(s.fillData)
+          //else s.valueType.convertDouble(d).getOrElse(s.fillData)
         case (dt, _, _) => dt.fillData //fill data for non-Scalar or NullData
       }
       Sample(DomainData(value), RangeData(ds))
