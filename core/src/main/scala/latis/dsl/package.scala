@@ -42,8 +42,8 @@ package object dsl {
       dataset.withOperation(Contains(id, values *))
     def rename(id: Identifier, newId: Identifier): Dataset =
       dataset.withOperation(Rename(id, newId))
-    def eval(id: Identifier, value: String): Dataset =
-      dataset.withOperation(Evaluation(id, value))
+    def eval(id: Identifier, value: String, interp: Interpolation): Dataset =
+      dataset.withOperation(Evaluation(id, List(value), interp))
     def withReader(reader: DatasetReader): Dataset = dataset.withOperation(ReaderOperation(reader))
     def drop(n: Long): Dataset                     = dataset.withOperation(Drop(n))
     def dropLast(): Dataset                        = dataset.withOperation(DropLast())
@@ -60,6 +60,8 @@ package object dsl {
     def count(): Dataset                           = dataset.withOperation(CountAggregation2())
     def countBy(id: Identifier, ids: Identifier*): Dataset =
       dataset.withOperation(new CountBy(NonEmptyList.of(id, ids *)))
+    def near(id: Identifier, value: Double): Dataset =
+      dataset.withOperation(Nearest(id, List(value.toString)))
 
     def filter(predicate: Sample => Boolean): Dataset = dataset.withOperation(Filter(predicate))
     //TODO: map, flataMap, mapRange, but need to know how model changes

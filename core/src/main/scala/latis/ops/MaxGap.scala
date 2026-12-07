@@ -11,20 +11,26 @@ import latis.util.LatisException
 /**
  * Inserts Samples such that the domain values have no gap greater
  * than the given [[gapSize]], using the given Interpolation algorithm.
- * The resulting cadence will be the gap size.
+ * The resulting intervals will be no larger than the gap size.
  *
- * Requires an arity-1 Function with a numeric domain variable, and
+ * Expects a one-dimensional Function with a numeric domain variable, and
  * assumes the gap size is in the numeric units of that variable.
- * Text Time variables will expect epoch milliseconds. ISO 8601 durations
- * for time variables are not yet supported.
+ * Text Time variables will expect epoch milliseconds.
+ *
+ * todo no need to mention? ISO 8601 durations
+ *  for time variables are not yet supported.
  */
 class MaxGap private (gapSize: Double, interp: Interpolation) extends StreamOperation {
+  //TODO: text time
 
   def pipe(model: DataType): Pipe[IO, Sample, Sample] = stream => {
 
-    val domainVar: Scalar = model match {
-      case Function(domain: Scalar, _)
-        if (domain.valueType.isInstanceOf[NumericType]) => domain
+    val function: Function = model match {
+      case f: Function => f
+      case _ => throw LatisException("MaxGap expects a Function")
+    }
+    val domainVar: Scalar = function.domain match {
+      case s: Scalar if (s.valueType.isInstanceOf[NumericType]) => s
       case _ => throw LatisException("MaxGap requires a single numeric domain variable")
     }
 
@@ -40,11 +46,13 @@ class MaxGap private (gapSize: Double, interp: Interpolation) extends StreamOper
           val d0 = domainVar.valueAsDouble(getDomainData(prev))
           val d1 = domainVar.valueAsDouble(getDomainData(curr))
           if (math.abs(d1 - d0) > gapSize) {
+            //TODO text time, see LinearInterpolation
+            //s.convertValue(d.toString).toOption.getOrElse(s.fillData)
             val d = domainVar.valueType.convertDouble(d0 + order * gapSize).map {
               case num: Number => num
               case _ => throw LatisException("MaxGap data must be numeric")
             }.getOrElse(throw LatisException("MaxGap unable to make new sample"))
-            val insert = interp.interpolate(model, List(prev, curr), d)
+            val insert = interp.interpolate(function, List(prev, curr), d)
               .fold(throw _, identity) //invalid sample or bug
             Pull.output1(insert) >> go(insert, Stream.emit(curr) ++ tail)
           } else Pull.output1(curr) >> go(curr, tail)
