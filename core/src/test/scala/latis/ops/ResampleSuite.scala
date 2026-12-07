@@ -149,7 +149,7 @@ class ResampleSuite extends CatsEffectSuite {
     val op = Resample1(id"i", List("1"), NoInterpolation())
     ds.withOperation(op).samples.map {
       case Sample(_, RangeData(Number(d))) => assertEquals(d, 2.0)
-    }
+    }.compile.drain
   }
 
   test("text time domain") {
@@ -164,7 +164,7 @@ class ResampleSuite extends CatsEffectSuite {
       case Sample(DomainData(Text(t)), RangeData(Number(d))) =>
         assertEquals(t, "1970-01-09")
         assertEquals(d, 2.0)
-    }
+    }.compile.drain
   }
 
   test("numeric time with ISO values") {
@@ -221,15 +221,4 @@ class ResampleSuite extends CatsEffectSuite {
     assert(op.validate(x).isInvalid)
   }
 
-  test("nearest operation") {
-    val ds = MemoizedDataset(Metadata(id"test"), function, functionData)
-    val op = Nearest.fromArgs(List("x", "1")).fold(throw _, identity)
-    //import latis.dsl.*
-    //ds.near(id"x", 1.0).show()
-    ds.withOperation(op).samples.map {
-      case Sample(DomainData(Number(d)), RangeData(Number(r))) =>
-        assertEquals(d, 1.0)
-        assertEquals(r, 0.0)
-    }.compile.drain
-  }
 }

@@ -19,7 +19,7 @@ import latis.util.*
 sealed trait Interpolation {
 
   def interpolate(
-    model: DataType,
+    model: DataType, //TODO: Function?
     samples: List[Sample],
     value: Datum
   ): Either[LatisException, Sample]
@@ -149,17 +149,27 @@ case class NearestInterpolation() extends Interpolation {
           else LatisException("Interpolation cannot extrapolate").asLeft
         }
       }
-      d1 <- getDomainData(s1).map(domainVar.valueAsDouble) //NaN for invalid data
-      d2 <- getDomainData(s2).map(domainVar.valueAsDouble) //NaN for invalid data
+      sample <- nearest(domainVar, s1, s2, value)
     } yield {
-      val d = domainVar.valueAsDouble(value) //NaN for invalid data
-      val dd1 = math.abs(d1 - d)
-      val dd2 = math.abs(d2 - d)
-      // Note: rounds up if eq, consistent with math.round
-      if (dd1 < dd2) Sample(DomainData(value), s1.range)
-      else Sample(DomainData(value), s2.range)
+      // Interpolation needs to use new domain value
+      Sample(DomainData(value), sample.range)
     }
   }
+
+  /** Returns the Sample with the domain value closest to the given value. */
+  def nearest(domainVar: Scalar, s1: Sample, s2: Sample, value: Datum):
+    Either[LatisException, Sample] = for {
+    d1 <- getDomainData(s1).map(domainVar.valueAsDouble) //NaN for invalid data
+    d2 <- getDomainData(s2).map(domainVar.valueAsDouble) //NaN for invalid data
+    d   = domainVar.valueAsDouble(value) //NaN for invalid data
+    dd1 = math.abs(d1 - d)
+    dd2 = math.abs(d2 - d)
+    sample <-
+      if (dd1.isNaN || dd2.isNaN) LatisException("Invalid data").asLeft
+      // Note: rounds up if eq, consistent with math.round
+      else if (dd1 < dd2) s1.asRight
+      else s2.asRight
+  } yield sample
 }
 
 //==== Linear Interpolation ====//
@@ -233,6 +243,7 @@ case class LinearInterpolation() extends Interpolation {
     for {
       x1 <- getDomainData(s1).flatMap(getDoubleVal)
       x2 <- getDomainData(s2).flatMap(getDoubleVal)
+//TODO: note this the only place we need the full model, Function should suffice
       ds <- (model.getScalars.tail, s1.range, s2.range).traverseN {
         case (s: Scalar, Real(d1), Real(d2)) =>
           val d = (d2 - d1) * (num.asDouble - x1) / (x2 - x1) + d1
