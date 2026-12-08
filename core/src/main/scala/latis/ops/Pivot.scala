@@ -1,6 +1,7 @@
 package latis.ops
 
-import atto.Atto.*
+import cats.parse.Parser.*
+import cats.parse.Rfc5234.wsp
 import cats.syntax.all.*
 
 import latis.data.*
@@ -100,14 +101,14 @@ object Pivot {
 
   def fromArgs(args: List[String]): Either[LatisException, Pivot] = {
     // define a parser that doesn't allow nested lists
-    val argParser = parens(sepBy(scalarArg.token, char(',').token))
+    val argParser = ((scalarArg <* wsp.rep0).repSep0(char(',') <* wsp.rep0)).between(char('('), char(')'))
 
     args match {
       case valuesStr :: vidsStr :: Nil => for {
-        values <- argParser.parseOnly(valuesStr).option
-          .toRight(LatisException(s"Failed to parse Pivot input 'values': $valuesStr"))
-        vids   <- argParser.parseOnly(vidsStr).option
-          .toRight(LatisException(s"Failed to parse Pivot input 'vids': $vidsStr"))
+        values <- argParser.parse(valuesStr).map((_, nel) => nel.toList)
+          .leftMap(err => LatisException(s"Failed to parse Pivot input 'values': $valuesStr at index ${err.failedAtOffset}"))
+        vids   <- argParser.parse(vidsStr).map((_, nel) => nel.toList)
+          .leftMap(err => LatisException(s"Failed to parse Pivot input 'vids': $vidsStr at index ${err.failedAtOffset}"))
       } yield Pivot(values, vids)
       case _ => Left(LatisException("Pivot requires exactly two list arguments"))
     }

@@ -1,7 +1,8 @@
 package latis.dsl
 
-import atto.*
-import atto.Atto.*
+import cats.parse.Parser
+import cats.parse.Parser.*
+import cats.parse.Rfc5234.wsp
 import cats.syntax.all.*
 
 import latis.model.*
@@ -16,7 +17,7 @@ object ModelParser {
   private val defaultScalarType: ValueType = IntValueType
 
   def parse(exp: String): Either[LatisException, DataType] =
-    phrase(dataType).parse(exp).done.either.leftMap { s =>
+    dataType.parseAll(exp).leftMap { s =>
       val msg = s"Failed to parse model expression: $exp. $s"
       LatisException(msg)
     }
@@ -27,53 +28,54 @@ object ModelParser {
   def apply(exp: String): Either[LatisException, DataType] =
     ModelParser.parse(exp)
 
-  //private def variable: Parser[String] =
-  //  sepBy1(identifier, char('.')).map(_.toList.mkString("."))
+  // private def variable: Parser[String] =
+  //   identifier.repSep(char('.')).string
 
   private def dataType: Parser[DataType] =
-    function | tuple | scalar
+    function.backtrack | tuple.backtrack | scalar
 
   /** Doesn't support nested functions in the domain. */
   def function: Parser[DataType] =
-    parens(functionWithoutParens) | functionWithoutParens
+    functionWithoutParens.between(char('('), char(')')).backtrack | functionWithoutParens
 
   /** Doesn't support nested functions in the domain. */
   private def functionWithoutParens: Parser[DataType] = for {
-    d <- (tuple | scalar).token
-    _ <- string("->").token
-    r <- dataType.token
-  } yield Function.from(d, r).fold(throw _, identity)
-
+      d <- (tuple.backtrack | scalar) <* wsp.rep0
+      _ <- string("->") <* wsp.rep0
+      r <- dataType <* wsp.rep0
+    } yield Function.from(d, r).fold(throw _, identity)
+  
   //TODO: support functions in tuples
-  def tuple: Parser[DataType] = for {
-    //l <- parens(sepBy(dataType.token, char(',').token)) //stack overflow
-    l <- parens(sepBy((scalar | tuple).token, char(',').token))
-  } yield Tuple.fromSeq(l).fold(throw _, identity)
+  def tuple: Parser[DataType] = Parser.recursive[DataType] { recurse =>
+    for {
+      l <- char('(') *> ((scalar.backtrack | recurse) <* wsp.rep0).repSep0(char(',') <* wsp.rep0) <* char(')')
+    } yield Tuple.fromSeq(l.toList).fold(throw _, identity)
+  }
 
   def scalar: Parser[DataType] =
-    scalarWithType | scalarWithoutType
+    scalarWithType.backtrack | scalarWithoutType
 
   private def scalarWithType: Parser[DataType] = for {
-    id <- identifier.token
-    _ <- string(":").token
-    t <- valueType.token
+    id <- identifier <* wsp.rep0
+    _  <- string(":") <* wsp.rep0
+    t  <- valueType <* wsp.rep0
   } yield Scalar(id, ValueType.fromName(t).fold(throw _, identity))
 
   private def scalarWithoutType: Parser[DataType] = for {
-    id <- identifier.token
+    id <- identifier <* wsp.rep0
   } yield Scalar(id, defaultScalarType)
 
   private def valueType: Parser[String] =
-    stringCI("boolean") |
-      stringCI("byte") |
-      stringCI("char") |
-      stringCI("short") |
-      stringCI("int") |
-      stringCI("long") |
-      stringCI("float") |
-      stringCI("double") |
-      stringCI("binary") |
-      stringCI("string") |
-      stringCI("bigint") |
-      stringCI("bigdecimal")
+    ignoreCase("boolean").string |
+      ignoreCase("byte").string |
+      ignoreCase("char").string |
+      ignoreCase("short").string |
+      ignoreCase("int").string |
+      ignoreCase("long").string |
+      ignoreCase("float").string |
+      ignoreCase("double").string |
+      ignoreCase("binary").string |
+      ignoreCase("string").string |
+      ignoreCase("bigint").string |
+      ignoreCase("bigdecimal").string
 }

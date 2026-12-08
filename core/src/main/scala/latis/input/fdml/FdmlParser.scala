@@ -6,8 +6,7 @@ import java.net.URISyntaxException
 import scala.util.matching.Regex
 import scala.xml.*
 
-import atto.Atto.*
-import atto.*
+import cats.parse.Parser
 import cats.syntax.all.*
 
 import latis.metadata.Metadata
@@ -207,8 +206,9 @@ object FdmlParser {
   private def parseExpression(
     expression: String
   ): Either[LatisException, CExpr] =
-    (subexpression | projection).parseOnly(expression) match {
-      case ParseResult.Done(_, e) => Right(e)
-      case _                      => Left(LatisException(s"Failed to parse expression $expression"))
+    (subexpression.backtrack | projection).parse(expression) match {
+      case Left(err) => Left(LatisException(s"Failed to parse expression $expression at index ${err.failedAtOffset}"))
+      case Right("", nel) => Right(nel)
+      case Right(rest, _) => Left(LatisException(s"Failed to completely parse expression $expression with leftover string $rest"))
     }
 }

@@ -1,8 +1,6 @@
 package latis.util.dap2.parser
 
-import atto.Atto.*
-import atto.ParseResult
-import atto.Parser
+import cats.parse.Parser
 import munit.FunSuite
 
 class ParsersSuite extends FunSuite {
@@ -35,11 +33,10 @@ class ParsersSuite extends FunSuite {
    * Partially apply with a parser to get a function that takes the string you
    * want to parse and the thing you expect to get back
    */
-  private def testParser[A](p: Parser[A])(s: String, d: A): Any = p.parseOnly(s) match {
-    case ParseResult.Done(_, result) => assertEquals[A, A](result, d)
-    case ParseResult.Fail(_, _, m) => fail(s"$m in $s")
-    // parseOnly will never return anything but Done or Fail, but the types don't
-    // know that so we get a warning without the following line.
-    case _ => fail(s"failed to parse $s")
-  }
+  private def testParser[A](p: Parser[A])(s: String, d: A): Any = 
+    val test = p.parse(s)
+    test match {
+      case Right((_, result)) => assertEquals(result, d)
+      case Left(err) => fail(s"$err in $s")
+    }
 }

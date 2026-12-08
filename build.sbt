@@ -141,7 +141,7 @@ lazy val `dap2-parser` = project
   .settings(
     name := "dap2-parser",
     libraryDependencies ++= Seq(
-      "org.tpolecat"   %% "atto-core"  % attoVersion
+      "org.typelevel"  %% "cats-parse" % "1.0.0"
     )
   )
 

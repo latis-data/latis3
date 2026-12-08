@@ -1,7 +1,5 @@
 package latis.ops
 
-import atto.Atto.*
-import atto.ParseResult
 import cats.syntax.all.*
 
 import latis.data.*
@@ -90,15 +88,17 @@ object Selection {
   }
 
   def getSelectionOp(op: String): Either[LatisException, ast.SelectionOp] =
-    parsers.selectionOp.parseOnly(op) match {
-      case ParseResult.Done(_, o) => Right(o)
-      case _ => Left(LatisException(s"Failed to parse operator $op"))
+    parsers.selectionOp.parse(op) match {
+      case Left(err) => Left(LatisException(s"Failed to parse operator $op at index ${err.failedAtOffset}"))
+      case Right("", op) => Right(op)
+      case Right(rest, _) => Left(LatisException(s"Failed to completely parse operator $op with leftover string $rest"))
     }
 
   def makeSelection(expression: String): Either[LatisException, Selection] =
-    parsers.selection.parseOnly(expression) match {
-      case ParseResult.Done(_, ast.Selection(id, op, value)) => Right(Selection(id, op, value))
-      case _ => Left(LatisException(s"Failed to parse expression $expression"))
+    parsers.selection.parse(expression) match {
+      case Left(err) => Left(LatisException(s"Failed to parse expression $expression at index ${err.failedAtOffset}"))
+      case Right("", ast.Selection(id, op, value)) => Right(Selection(id, op, value))
+      case Right(rest, _) => Left(LatisException(s"Failed to completely parse expression $expression with leftover string $rest"))
     }
 
   /**
