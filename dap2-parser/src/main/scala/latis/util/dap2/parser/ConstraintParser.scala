@@ -1,6 +1,6 @@
 package latis.util.dap2.parser
 
-import atto.*, Atto.*
+import cats.parse.Parser
 import cats.syntax.all.*
 
 import ast.*
@@ -21,20 +21,23 @@ object ConstraintParser {
    * @param expr non-URL-encoded DAP 2 constraint expression
    */
   def parse(expr: String): Either[String, ConstraintExpression] = {
-    val firstSexprP: Parser[CExpr] = phrase(subexpression | projection)
-    val restSexprP: Parser[CExpr] = phrase(subexpression)
+    val firstSexprP: Parser[CExpr] = subexpression.backtrack | projection
+    val restSexprP: Parser[CExpr] = subexpression
 
     expr.dropWhile(_ === '&').split("&").toList.filter(_.nonEmpty) match {
-      case Nil       => Right(ConstraintExpression(Nil))
+      case Nil       => 
+        Right(ConstraintExpression(Nil))
       case x :: Nil  =>
         firstSexprP
-          .parseOnly(x)
-          .either
-          .map(x => ConstraintExpression(List(x)))
-      case x :: rest => for {
-        first <- firstSexprP.parseOnly(x).either
-        other <- rest.traverse(restSexprP.parseOnly(_).either)
-      } yield ConstraintExpression(first :: other)
+          .parse(x)
+          .map((_, c) => ConstraintExpression(List(c)))
+          .leftMap(_ => x)
+      case x :: rest => 
+        val expr = for {
+          first <- firstSexprP.parse(x).map((_, c) => c)
+          other <- rest.traverse(restSexprP.parse(_).map((_, c) => c))
+        } yield ConstraintExpression(first :: other)
+        expr.leftMap(_ => x)
     }
   }
 }
