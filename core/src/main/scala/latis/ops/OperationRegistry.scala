@@ -26,6 +26,7 @@ object OperationRegistry {
       "dropRight"       -> DropRight.builder,
       "eval"            -> Evaluation.builder,
       "evaluation"      -> Evaluation.builder,
+      "excludeMissing"  -> ExcludeMissing.builder,
       "first"           -> Head.builder,
       "formatTime"      -> FormatTime.builder,
       "groupBy"         -> GroupByVariable.builder,
