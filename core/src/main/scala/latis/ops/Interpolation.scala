@@ -11,8 +11,9 @@ import latis.util.*
 /**
  * Trait for interpolation algorithms.
  *
- * Given a list of Samples, returns a single Sample based on
- * the given domain value.
+ * Given a list of Samples, returns a single Sample using
+ * the given domain value. The resulting Sample will have the
+ * given value as its domain.
  *
  * This expects a 1D domain with a value type that is consistent
  * with the domain Scalar. The samples are expected to be
@@ -77,7 +78,7 @@ object Interpolation {
 /** Returns a Sample only if its domain value is equivalent */
 case class NoInterpolation() extends Interpolation {
 
-  // Does not interpolate, can handle a Function with any domain type
+  // Can handle a Function with any domain type
   override def validDomainType(scalar: Scalar): Boolean = true
 
   override def interpolate(
@@ -106,7 +107,6 @@ case class NoInterpolation() extends Interpolation {
 
 /** Returns the Sample that would immediately precede or equal the given domain value */
 case class FloorInterpolation() extends Interpolation {
-  //TODO: error if no greater sample? essentially extrapolation
 
   // Uses only ordering, can interpolate a Function with any domain type
   override def validDomainType(scalar: Scalar): Boolean = true
@@ -197,6 +197,8 @@ case class NearestInterpolation() extends Interpolation {
  * Interpolates the given samples for the given domain value using
  * linear interpolation between bounding samples.
  *
+ * Only the two bounding samples will be used. This will not
+ * do a linear fit across multiple samples.
  * The domain is expected to be numeric or text time.
  * Range variables may be of any type, but only numeric Scalars
  * (or text time) will be interpolated. Fill data will be used
@@ -264,16 +266,13 @@ case class LinearInterpolation() extends Interpolation {
       // Compute linear interpolation of range values
       val ds = (rs, s1.range, s2.range).mapN {
         case (s: Scalar, datum1: Datum, datum2: Datum) =>
-          val num = s.valueAsDouble(value)
+          val num = domainVar.valueAsDouble(value)
           val d1 = s.valueAsDouble(datum1)
           val d2 = s.valueAsDouble(datum2)
           val d = (d2 - d1) * (num - x1) / (x2 - x1) + d1
           // Convert data to original type
           if (d.isNaN) s.fillData
-          // Unfortunately need to go through string to get text time support
-          //TODO: add Scalar/Time.convertDouble? 
-          else s.convertValue(d.toString).toOption.getOrElse(s.fillData)
-          //else s.valueType.convertDouble(d).getOrElse(s.fillData)
+          else s.convertDouble(d).fold(_ => s.fillData, identity)
         case (dt, _, _) => dt.fillData //fill data for non-Scalar or NullData
       }
       Sample(DomainData(value), RangeData(ds))
