@@ -67,6 +67,17 @@ trait ScalarAlgebra { scalar: Scalar =>
     case StringValueType => parseValue(StringUtils.removeDoubleQuotes(value))
     case _               => parseValue(value)
   }
+  
+  /** 
+   * Converts a double to a Datum of this Scalar's value type.
+   * 
+   * This has the risk of silently overflowing.
+   */
+  def convertDouble(d: Double): Either[LatisException, Datum] =
+    Either.fromOption(
+      valueType.convertDouble(d), 
+      LatisException("Failed to convert double")
+    )
 
   /**
    * Defines a PartialOrdering for Datums of the type described by this Scalar.

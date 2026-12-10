@@ -5,14 +5,9 @@ import java.time.format.DateTimeParseException
 
 import cats.syntax.all.*
 
-import latis.data.Data
-import latis.data.Datum
-import latis.data.Text
+import latis.data.*
 import latis.metadata.Metadata
-import latis.model.Scalar
-import latis.model.ScalarFactory
-import latis.model.StringValueType
-import latis.model.ValueType
+import latis.model.*
 import latis.units.MeasurementScale
 import latis.util.Identifier
 import latis.util.LatisException
@@ -88,6 +83,14 @@ class Time protected (
     }.recoverWith { _ =>
       // Parse assuming native units
       parseValue(value)
+    }
+  }
+
+  /** Override to handle text time */
+  override def convertDouble(d: Double): Either[LatisException, Datum] = {
+    timeFormat match {
+      case Some(tf) => Data.StringValue(tf.format(d.toLong)).asRight
+      case None => super.convertDouble(d)
     }
   }
 
