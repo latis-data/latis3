@@ -64,7 +64,7 @@ trait InterpOperation extends StreamOperation { self =>
   }
 
   /**
-   * Resamples target Function while streaming samples.
+   * Resamples the target Function while streaming samples.
    *
    * Outer Function samples will be processed effect-fully (F = IO).
    * Nested Functions must be memoized (F = Pure).

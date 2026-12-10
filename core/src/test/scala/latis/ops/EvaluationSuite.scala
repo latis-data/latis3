@@ -55,8 +55,6 @@ class EvaluationSuite extends CatsEffectSuite {
       "4", //after last, drop
     )
     val op = Evaluation(id"x", vs, NearestInterpolation())
-    //import latis.dsl.*
-    //ds.withOperation(op).show() //TODO: 0 -> error
     ds.withOperation(op).samples.compile.toList.map {
       case Sample(_, RangeData(mf: MemoizedFunction)) :: Nil =>
         val rs = mf.sampleSeq.map {
