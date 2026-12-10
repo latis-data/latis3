@@ -48,6 +48,14 @@ class DataTypeSuite extends FunSuite {
     assert(f.findVariable(id"nope").isEmpty)
   }
 
+  test("find domain variable in complex nested tuple") {
+    nestedFInTup.findVariable(id"x") match {
+      case Some(s: Scalar) =>
+        assertEquals(s.id.asString, "x")
+      case _ => fail("Failed to find variable")
+    }
+  }
+
   //---- findPath ----//
 
   test("path to constant scalar") {
