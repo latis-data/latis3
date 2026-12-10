@@ -2,14 +2,13 @@ package latis.ops
 
 import munit.CatsEffectSuite
 
-import latis.data.DomainData
-import latis.data.RangeData
-import latis.data.Sample
-import latis.data.SampledFunction
+import latis.data.*
 import latis.dataset.MemoizedDataset
 import latis.dsl.*
 import latis.metadata.Metadata
-import latis.util.Identifier.id
+import latis.model.*
+import latis.time.Time
+import latis.util.Identifier.*
 
 class MaxGapSuite extends CatsEffectSuite {
 
@@ -91,4 +90,29 @@ class MaxGapSuite extends CatsEffectSuite {
     )
   }
 
+  test("text time") {
+    val a = Scalar(id"a", DoubleValueType)
+    val t = Time.fromMetadata(
+      Metadata(
+        "id" -> "t",
+        "type" -> "string",
+        "units" -> "yyyy-MM-dd"
+      )
+    ).fold(throw _, identity)
+    val func = Function.from(t, a).fold(throw _, identity)
+    val samples = List(
+      Sample(DomainData("1970-01-01"), RangeData(1.0)),
+      Sample(DomainData("1970-01-03"), RangeData(3.0))
+    )
+    val ds = MemoizedDataset(Metadata(id"test"), func, SeqFunction(samples))
+    val mg = MaxGap.fromArgs(List("86400000", "linear"))
+      .fold(_ => fail("Failed to make MaxGap"), identity)
+    ds.withOperation(mg).samples.compile.toList.assertEquals(
+      List(
+        Sample(DomainData("1970-01-01"), RangeData(1.0)),
+        Sample(DomainData("1970-01-02"), RangeData(2.0)),
+        Sample(DomainData("1970-01-03"), RangeData(3.0))
+      )
+    )
+  }
 }

@@ -13,15 +13,13 @@ import latis.util.LatisException
  * than the given [[gapSize]], using the given Interpolation algorithm.
  * The resulting intervals will be no larger than the gap size.
  *
- * Expects a one-dimensional Function with a numeric domain variable, and
- * assumes the gap size is in the numeric units of that variable.
- * Text Time variables will expect epoch milliseconds.
- *
- * todo no need to mention? ISO 8601 durations
- *  for time variables are not yet supported.
+ * Expects a one-dimensional Function with a numeric or text time domain
+ * variable, and expects the gap size is in the numeric units of that
+ * variable. Text Time variables will expect gap size in epoch milliseconds.
+ * This does not support nested Functions.
  */
 class MaxGap private (gapSize: Double, interp: Interpolation) extends StreamOperation {
-  //TODO: text time
+  //Note this can't be an InterpOperation since it does not use given domain values.
 
   def pipe(model: DataType): Pipe[IO, Sample, Sample] = stream => {
 
@@ -29,10 +27,8 @@ class MaxGap private (gapSize: Double, interp: Interpolation) extends StreamOper
       case f: Function => f
       case _ => throw LatisException("MaxGap expects a Function")
     }
-    val domainVar: Scalar = function.domain match {
-      case s: Scalar if (s.valueType.isInstanceOf[NumericType]) => s
-      case _ => throw LatisException("MaxGap requires a single numeric domain variable")
-    }
+    val domainVar: Scalar = Interpolation.getDomainVar(function)
+      .fold(throw _, identity)
 
     // Define multiplier to support descending order
     val order = if (domainVar.ascending) 1.0 else -1.0
@@ -46,13 +42,9 @@ class MaxGap private (gapSize: Double, interp: Interpolation) extends StreamOper
           val d0 = domainVar.valueAsDouble(getDomainData(prev))
           val d1 = domainVar.valueAsDouble(getDomainData(curr))
           if (math.abs(d1 - d0) > gapSize) {
-            //TODO text time, see LinearInterpolation
-            //s.convertValue(d.toString).toOption.getOrElse(s.fillData)
-            val d = domainVar.valueType.convertDouble(d0 + order * gapSize).map {
-              case num: Number => num
-              case _ => throw LatisException("MaxGap data must be numeric")
-            }.getOrElse(throw LatisException("MaxGap unable to make new sample"))
-            val insert = interp.interpolate(function, List(prev, curr), d)
+            val d = d0 + order * gapSize
+            val data = domainVar.convertDouble(d).fold(throw _, identity)
+            val insert = interp.interpolate(function, List(prev, curr), data)
               .fold(throw _, identity) //invalid sample or bug
             Pull.output1(insert) >> go(insert, Stream.emit(curr) ++ tail)
           } else Pull.output1(curr) >> go(curr, tail)
@@ -76,9 +68,16 @@ class MaxGap private (gapSize: Double, interp: Interpolation) extends StreamOper
     case _ => throw LatisException("MaxGap expects a 1D domain")
   }
 
-  // Model is unchanged
-  override def applyToModel(model: DataType): Either[LatisException, DataType] =
-    model.asRight
+  // Model does not change other than binWidth being removed from the domain scalar.
+  override def applyToModel(model: DataType): Either[LatisException, DataType] = {
+    model match {
+      case Function(s: Scalar, r) =>
+        Scalar.fromMetadata(s.metadata - "binWidth").flatMap { s =>
+          Function.from(s, r)
+        }
+      case dt => dt.asRight
+    }
+  }
 }
 
 object MaxGap {
