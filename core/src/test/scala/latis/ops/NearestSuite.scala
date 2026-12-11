@@ -28,12 +28,12 @@ class NearestSuite extends CatsEffectSuite {
   test("nearest operation") {
     val ds = MemoizedDataset(Metadata(id"test"), function, functionData)
     val op = Nearest.fromArgs(List("x", "1")).fold(throw _, identity)
-    //import latis.dsl.*
-    //ds.near(id"x", 1.0).show()
     ds.withOperation(op).samples.map {
       case Sample(DomainData(Number(d)), RangeData(Number(r))) =>
         assertEquals(d, 0.0)
         assertEquals(r, 0.0)
     }.compile.drain
   }
+  
+  //TODO test time, data, value, ...
 }

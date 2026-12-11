@@ -11,6 +11,7 @@ import latis.util.*
  * the target domain variable. The given interpolation strategy will be
  * used to create (or reuse) a sample for each of the given domain values.
  * Values outside the coverage will not be used (i.e. no extrapolation).
+ * This uses the default behavior of the InterpOperation.
  * 
  * The model does not change other that dropping the binWidth if present.
  *

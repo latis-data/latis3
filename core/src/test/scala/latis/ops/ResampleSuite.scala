@@ -101,6 +101,18 @@ class ResampleSuite extends CatsEffectSuite {
     )
   }
 
+  test("linear interpolate multiple values between samples") {
+    val ds = MemoizedDataset(Metadata(id"test"), function, functionData)
+    val op = Resample1(id"x", List("1", "2"), LinearInterpolation())
+    val samples = ds.withOperation(op).samples.compile.toList
+    samples.assertEquals(
+      List(
+        Sample(DomainData(1.0), RangeData(1.0)),
+        Sample(DomainData(2.0), RangeData(2.0))
+      )
+    )
+  }
+
   test("function in tuple") {
     val t = TupleData(DoubleValue(1), functionData)
     val samples = Stream.emit(Sample(DomainData(), RangeData(t)))
@@ -184,6 +196,8 @@ class ResampleSuite extends CatsEffectSuite {
       case _ => fail("Failed to resample numeric time with ISO values")
     }
   }
+
+  //==== Validation ====//
 
   test("validate missing variable") {
     val op = Resample1(id"foo", List("1.0"), NearestInterpolation())

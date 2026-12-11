@@ -11,7 +11,7 @@ import latis.util.LatisException
 /**
  * Defines a unary operation that keeps every nth Sample
  * where n is the stride. The stride can have more than one element,
- * one for each dimension of a Cartesian Dataset.
+ * one for each dimension of a Cartesian Dataset. [Not yet supported.]
  */
 case class Stride(stride: Seq[Int]) extends StreamOperation {
   //TODO: support nD stride for Cartesian Datasets
