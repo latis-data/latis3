@@ -60,6 +60,7 @@ package object dsl {
     def count(): Dataset                           = dataset.withOperation(CountAggregation2())
     def countBy(id: Identifier, ids: Identifier*): Dataset =
       dataset.withOperation(new CountBy(NonEmptyList.of(id, ids *)))
+    def excludeMissing(): Dataset                  = dataset.withOperation(ExcludeMissing())
 
     def filter(predicate: Sample => Boolean): Dataset = dataset.withOperation(Filter(predicate))
     //TODO: map, flataMap, mapRange, but need to know how model changes
