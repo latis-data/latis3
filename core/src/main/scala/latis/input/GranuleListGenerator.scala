@@ -123,14 +123,14 @@ object GranuleListGenerator extends AdapterFactory {
       new GranuleListGenerator(model, _)
     )
 
-  private[input] final case class Config(
+  final case class Config(
     start: LocalDateTime,
     end: Option[LocalDateTime],
     step: Duration,
     pattern: String
   )
 
-  private[input] object Config {
+  object Config {
     def fromConfigLike(cl: ConfigLike): Either[LatisException, Config] = for {
       start   <- cl.get("start")
                    .toRight(LatisException("Adapter requires a start time"))
