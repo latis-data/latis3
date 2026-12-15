@@ -57,7 +57,7 @@ import latis.util.LatisException
  * generated samples. It is expected to be an ISO 8601 duration string
  * using only integers.
  */
-class GranuleListGenerator private[input] (
+class GranuleListGenerator(
   model: DataType,
   config: GranuleListGenerator.Config
 ) extends Adapter {
