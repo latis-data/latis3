@@ -171,7 +171,7 @@ trait DataTypeAlgebra { dataType: DataType =>
       Option.when(s.id == id)(s)
     case t: Tuple =>
       if (t.id.contains(id)) t.some
-      else t.elements.find(_.findVariable(id).nonEmpty)
+      else t.elements.flatMap(_.findVariable(id)).headOption
     case f @ Function(d, r) =>
       if (f.id.contains(id)) f.some
       else d.findVariable(id).orElse(r.findVariable(id))
