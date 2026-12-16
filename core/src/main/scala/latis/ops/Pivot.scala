@@ -105,9 +105,9 @@ object Pivot {
 
     args match {
       case valuesStr :: vidsStr :: Nil => for {
-        values <- argParser.parse(valuesStr).map((_, nel) => nel.toList)
+        values <- argParser.parseAll(valuesStr)
           .leftMap(err => LatisException(s"Failed to parse Pivot input 'values': $valuesStr at index ${err.failedAtOffset}"))
-        vids   <- argParser.parse(vidsStr).map((_, nel) => nel.toList)
+        vids   <- argParser.parseAll(vidsStr)
           .leftMap(err => LatisException(s"Failed to parse Pivot input 'vids': $vidsStr at index ${err.failedAtOffset}"))
       } yield Pivot(values, vids)
       case _ => Left(LatisException("Pivot requires exactly two list arguments"))

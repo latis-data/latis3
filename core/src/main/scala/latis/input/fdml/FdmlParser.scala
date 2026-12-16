@@ -206,9 +206,8 @@ object FdmlParser {
   private def parseExpression(
     expression: String
   ): Either[LatisException, CExpr] =
-    (subexpression.backtrack | projection).parse(expression) match {
+    (subexpression.backtrack | projection).parseAll(expression) match {
       case Left(err) => Left(LatisException(s"Failed to parse expression $expression at index ${err.failedAtOffset}"))
-      case Right("", nel) => Right(nel)
-      case Right(rest, _) => Left(LatisException(s"Failed to completely parse expression $expression with leftover string $rest"))
+      case Right(expr) => Right(expr)
     }
 }

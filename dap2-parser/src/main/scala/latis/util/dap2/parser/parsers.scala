@@ -4,6 +4,7 @@ import cats.data.NonEmptyList
 import cats.parse.Parser
 import cats.parse.Parser0
 import cats.parse.Parser.*
+import cats.parse.Rfc5234.alpha
 import cats.parse.Rfc5234.digit
 import cats.parse.Rfc5234.wsp
 import cats.parse.strings.Json
@@ -32,16 +33,16 @@ object parsers {
 
   def selectionOp: Parser[SelectionOp] = oneOf(
     List(
-      Parser.string("~")   *> pure(Tilde),
-      Parser.string(">=")  *> pure(GtEq),
-      Parser.string("<=")  *> pure(LtEq),
-      Parser.string("==")  *> pure(EqEq),
-      Parser.string("=~")  *> pure(EqTilde),
-      Parser.string("!=~") *> pure(NeEqTilde),
-      Parser.string("!=")  *> pure(NeEq),
-      Parser.string(">")   *> pure(Gt),
-      Parser.string("<")   *> pure(Lt),
-      Parser.string("=")   *> pure(Eq)
+      Parser.string("~").as(Tilde),
+      Parser.string(">=").as(GtEq),
+      Parser.string("<=").as(LtEq),
+      Parser.string("==").as(EqEq),
+      Parser.string("=~").as(EqTilde),
+      Parser.string("!=~").as(NeEqTilde),
+      Parser.string("!=").as(NeEq),
+      Parser.string(">").as(Gt),
+      Parser.string("<").as(Lt),
+      Parser.string("=").as(Eq)
     )
   )
 
@@ -73,8 +74,8 @@ object parsers {
   def variable: Parser[String] = identifier.repSep(char('.')).string
 
   def identifier: Parser[Identifier] = for {
-    init <- charWhere(_.isLetter) | charIn('_')
-    rest <- (charWhere(_.isLetterOrDigit) | charIn('_', '.')).rep0.map(_.toList) // TODO: remove '.' after Identifier refactor
+    init <- alpha | charIn('_')
+    rest <- (alpha | digit | charIn('_', '.')).rep0.map(_.toList) // TODO: remove '.' after Identifier refactor
     name  = (init :: rest).mkString
     id   <- Identifier.fromString(name)
       .fold(failWith[Identifier](s"Invalid identifier: $name"))(pure(_))

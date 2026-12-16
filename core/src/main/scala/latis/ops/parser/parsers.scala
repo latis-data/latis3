@@ -1,6 +1,5 @@
 package latis.ops.parser
 
-// import atto.Parser
 import cats.parse.Parser
 
 object parsers {

@@ -29,13 +29,13 @@ object ConstraintParser {
         Right(ConstraintExpression(Nil))
       case x :: Nil  =>
         firstSexprP
-          .parse(x)
-          .map((_, c) => ConstraintExpression(List(c)))
+          .parseAll(x)
+          .map(c => ConstraintExpression(List(c)))
           .leftMap(_ => x)
       case x :: rest => 
         val expr = for {
-          first <- firstSexprP.parse(x).map((_, c) => c)
-          other <- rest.traverse(restSexprP.parse(_).map((_, c) => c))
+          first <- firstSexprP.parseAll(x)
+          other <- rest.traverse(restSexprP.parseAll(_))
         } yield ConstraintExpression(first :: other)
         expr.leftMap(_ => x)
     }

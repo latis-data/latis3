@@ -88,17 +88,16 @@ object Selection {
   }
 
   def getSelectionOp(op: String): Either[LatisException, ast.SelectionOp] =
-    parsers.selectionOp.parse(op) match {
+    parsers.selectionOp.parseAll(op) match {
       case Left(err) => Left(LatisException(s"Failed to parse operator $op at index ${err.failedAtOffset}"))
-      case Right("", op) => Right(op)
-      case Right(rest, _) => Left(LatisException(s"Failed to completely parse operator $op with leftover string $rest"))
+      case Right(op) => Right(op)
     }
 
   def makeSelection(expression: String): Either[LatisException, Selection] =
-    parsers.selection.parse(expression) match {
+    parsers.selection.parseAll(expression) match {
       case Left(err) => Left(LatisException(s"Failed to parse expression $expression at index ${err.failedAtOffset}"))
-      case Right("", ast.Selection(id, op, value)) => Right(Selection(id, op, value))
-      case Right(rest, _) => Left(LatisException(s"Failed to completely parse expression $expression with leftover string $rest"))
+      case Right(ast.Selection(id, op, value)) => Right(Selection(id, op, value))
+      case Right(_) => Left(LatisException(s"Failed to parse expression $expression into a Selection"))
     }
 
   /**

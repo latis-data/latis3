@@ -1,6 +1,5 @@
 ThisBuild / organization := "io.latis-data"
 ThisBuild / scalaVersion := "3.3.9"
-
 val attoVersion       = "0.9.5"
 val catsVersion       = "2.13.0"
 val catsEffectVersion = "3.7.1"
@@ -141,7 +140,7 @@ lazy val `dap2-parser` = project
   .settings(
     name := "dap2-parser",
     libraryDependencies ++= Seq(
-      "org.typelevel"  %% "cats-parse" % "1.0.0"
+      "org.typelevel"  %% "cats-parse" % "1.1.0"
     )
   )
 
