@@ -27,6 +27,16 @@ class ParsersSuite extends FunSuite {
       "foo((1, 2), ((a, b), (c)))",
       ast.Operation("foo", List("(1,2)", "((a,b),(c))"))
     )
+
+    testOperation(
+      "formatTime(1999-01-01)",
+      ast.Operation("formatTime", List("1999-01-01"))
+    )
+
+    testOperation(
+      """formatTime("1999-01-01")""",
+      ast.Operation("formatTime", List("\"1999-01-01\""))
+    )
   }
 
   /**
