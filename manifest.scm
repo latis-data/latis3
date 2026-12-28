@@ -11,7 +11,7 @@
 (define coursier
   (package
    (name "coursier")
-   (version "2.1.24")
+   (version "2.1.27")
    (source (origin
             (method url-fetch)
             (uri
@@ -21,7 +21,7 @@
               "/coursier.jar"))
             (sha256
              (base32
-              "0c7k2ibww0sgn0smyfb2mgvmi5lp4kv0mfk3hbm56hsk0k14swlc"))))
+              "1cv41wq3wpifbs3vni05ishqfba7748linmgnwl9ih2m99l0s7ld"))))
    (build-system copy-build-system)
    (arguments
     (list
@@ -97,13 +97,13 @@ if #f."
 (define metals
   (package
    (name "metals")
-   (version "1.6.7")
+   (version "1.6.9")
    (source (origin
             (method (coursier-fetch #:coursier coursier))
             (uri (string-append "org.scalameta:metals_2.13:" version))
             (sha256
              (base32
-              "1pbn8mrmjl0z1gkwwckjb77d6kd7w175xzzv8fg3nsd004ypfv3c"))))
+              "026wk03vp35rszqayyazfld8xymn2iaswm1x94jd0zckfhdm9zyh"))))
    (build-system copy-build-system)
    (arguments
     (list
@@ -147,7 +147,7 @@ if #f."
 (define sbt
   (package
    (name "sbt")
-   (version "1.12.11")
+   (version "1.13.2")
    (source (origin
             (method url-fetch)
             (uri (string-append "https://github.com/sbt/sbt/releases/download/v"
@@ -157,7 +157,7 @@ if #f."
                                 ".tgz"))
             (sha256
              (base32
-              "0ia62adwz51gi6ppgikfdc58dc3bd1gc6x0s2hlqzgx5s9wjm5sz"))))
+              "09ahnvn4w4j34i7yhxxl70jr3il5wxyp23nrb572gvgxdwz60k87"))))
    (build-system copy-build-system)
    (arguments
     ;; NOTE: Not installing sbtn.
