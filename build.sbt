@@ -3,7 +3,7 @@ ThisBuild / scalaVersion := "3.3.9"
 
 val attoVersion       = "0.9.5"
 val catsVersion       = "2.13.0"
-val catsEffectVersion = "3.7.1"
+val catsEffectVersion = "3.7.2"
 val circeVersion      = "0.14.17"
 val fs2Version        = "3.16.0"
 val http4sVersion     = "0.23.39"
