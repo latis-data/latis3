@@ -10,6 +10,7 @@ import latis.data.Sample
 import latis.input.Adapter
 import latis.metadata.Metadata
 import latis.model.DataType
+import latis.ops.AdapterOperationOptimizer
 import latis.ops.UnaryOperation
 import latis.util.LatisException
 
@@ -48,11 +49,12 @@ class AdaptedDataset(
    * Contrast to "unsafeForce".
    */
   def tap(): Either[LatisException, TappedDataset] = {
+    // Try to front-load the adapter operations based on commutability.
+    val ops = AdapterOperationOptimizer.optimize(adapter, operations)
     // Separate leading operation that the adapter can handle
-    // from the rest. Note that we must preserve the order for safety.
-    //TODO: "compile" the Operations to optimize the order of application
-    val adapterOps = operations.takeWhile(adapter.canHandleOperation(_))
-    val otherOps   = operations.drop(adapterOps.length)
+    // while preserving order of operation
+    val adapterOps = ops.takeWhile(adapter.canHandleOperation(_))
+    val otherOps   = ops.drop(adapterOps.length)
 
     //TODO: add prov for adapter handled ops
 
