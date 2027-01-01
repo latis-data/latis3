@@ -3,6 +3,7 @@ package latis.ops
 import cats.syntax.all.*
 
 import latis.input.Adapter
+import latis.util.dap2.parser.ast
 
 /**
  * Reorder operations to front-load those that an Adapter can handle.
@@ -81,6 +82,14 @@ object AdapterOperationOptimizer {
       case _: Contains       => sel.some
       case _: Selection      => sel.some
       case _: Projection     => sel.some //bug if target var is not projected
+      case _: Head | _: Take | _: Drop | _: Tail =>
+        // ops that affect front end with upper bound
+        if (List(ast.Lt, ast.LtEq).contains(sel.operator)) sel.some
+        else None
+      case _: Last | _: TakeRight | _: DropRight | _: DropLast =>
+        // ops that affect back end with lower bound
+        if (List(ast.Gt, ast.GtEq).contains(sel.operator)) sel.some
+        else None
       case _: ExcludeMissing => sel.some
       case ReplaceMissing(id, _) if (id != sel.id) => sel.some //TODO: consider inverse
       case _: CurryRight     => sel.some //TODO: need nested select support LATIS-1352
